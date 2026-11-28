@@ -26,6 +26,16 @@
 namespace PackageLinuxHelper
 {
 
+    static bool isInstalledDpkgStatus(const std::string& status)
+    {
+        std::istringstream fields {status};
+        std::string selection;
+        std::string flag;
+        std::string state;
+        fields >> selection >> flag >> state;
+        return flag == "ok" && (state == "installed" || state == "triggers-pending" || state == "triggers-awaited");
+    }
+
     static nlohmann::json parseDpkg(const std::vector<std::string>& entries)
     {
         std::map<std::string, std::string> info;
@@ -55,9 +65,9 @@ namespace PackageLinuxHelper
                           'config-files', 'half-installed', 'unpacked', 'half-configured', 'triggers-awaited',
                           'triggers-pending', or 'installed'.
 
-           We'll collect packages in any selection state, with 'ok' FLAG and 'installed' PACKAGE_STATE.
+           Collect packages with an 'ok' flag even while triggers remain pending or awaited.
          */
-        if (!info.empty() && info.at("Status").find("ok installed") != std::string::npos)
+        if (!info.empty() && isInstalledDpkgStatus(info.at("Status")))
         {
             ret["name"] = info.at("Package");
 
